@@ -19,7 +19,7 @@ export default function Home() {
     { ssr: false }
 )
 
-   const network = WalletAdapterNetwork.Devnet;
+   const network = WalletAdapterNetwork.Mainnet;
 
   const endpoint = useMemo(() => clusterApiUrl(network), [network]);
 

@@ -20,8 +20,9 @@ import z from "zod";
 import { Textarea } from "./ui/textarea";
 import { Connection, Keypair, SystemProgram, Transaction } from "@solana/web3.js";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { ExtensionType, LENGTH_SIZE, TOKEN_2022_PROGRAM_ID , TYPE_SIZE, createInitializeMetadataPointerInstruction,  createInitializeMintInstruction, getMintLen} from "@solana/spl-token"
+import { ExtensionType, LENGTH_SIZE, TOKEN_2022_PROGRAM_ID , TYPE_SIZE, createInitializeAccountInstruction, createInitializeMetadataPointerInstruction,  createInitializeMintInstruction, createMintToInstruction, getAccountLen, getMinimumBalanceForRentExemptAccount, getMintLen} from "@solana/spl-token"
 import { createInitializeInstruction, pack, TokenMetadata } from "@solana/spl-token-metadata";
+import { MetadataUri } from "@/lib/types";
 
 function TokenDialog ( props : {
     connection : Connection
@@ -47,12 +48,29 @@ function TokenDialog ( props : {
             if(!wallet.publicKey) return console.log("alert : Please connect your wallet")
 
             const mint = Keypair.generate();
+
+            let signedUrl : string | undefined
+
+            if(tokenImage && tokenImage.file){
+                
+                const formData = new FormData()
+    
+                formData.set("tokenImage" , tokenImage.file)
+                
+                const uploadRequest = await fetch("/api/files", {
+                    method: "POST",
+                    body: formData,
+                });
+
+                signedUrl = await uploadRequest.json();
+            }
+
             
-            const metadataObj = {
+            const metadataObj : MetadataUri = {
                 name : data.tokenName,
                 symbol : data.symbol,
-                desciption : data.description,
-                image : tokenImage?.url || "", 
+                description : data.description || "",
+                image : signedUrl,
                 attributes : []
             }
 
@@ -73,19 +91,19 @@ function TokenDialog ( props : {
             const metadataExtension = TYPE_SIZE + LENGTH_SIZE;
 
             const spaceWithoutMetadataExtension = getMintLen([
-            ExtensionType.MetadataPointer
+                ExtensionType.MetadataPointer
             ]);
 
             const lamportsForMint = await props.connection.getMinimumBalanceForRentExemption(
-            spaceWithoutMetadataExtension + metadataLen + metadataExtension
+                spaceWithoutMetadataExtension + metadataLen + metadataExtension
             );
 
             const createMintAccountIx = SystemProgram.createAccount({
-            fromPubkey: wallet.publicKey,
-            newAccountPubkey: mint.publicKey,
-            space: spaceWithoutMetadataExtension,
-            lamports: lamportsForMint,
-            programId: TOKEN_2022_PROGRAM_ID
+                fromPubkey: wallet.publicKey,
+                newAccountPubkey: mint.publicKey,
+                space: spaceWithoutMetadataExtension,
+                lamports: lamportsForMint,
+                programId: TOKEN_2022_PROGRAM_ID
             });
 
             const initializeMetadataPointerIx = createInitializeMetadataPointerInstruction(
@@ -113,8 +131,32 @@ function TokenDialog ( props : {
                 uri: metadata.uri,
                 updateAuthority: wallet.publicKey,
             });
-
             
+            const tokenAccount = Keypair.generate()
+
+            const createTokenAcc = await SystemProgram.createAccount({
+                fromPubkey : wallet.publicKey,
+                newAccountPubkey : tokenAccount.publicKey,
+                lamports : await getMinimumBalanceForRentExemptAccount(props.connection),
+                space : getAccountLen([]),
+                programId : TOKEN_2022_PROGRAM_ID
+            })
+            
+            const initializeTokenAccountIx = createInitializeAccountInstruction(
+                tokenAccount.publicKey,
+                mint.publicKey,
+                wallet.publicKey,
+                TOKEN_2022_PROGRAM_ID
+            )
+
+            const mintTokens = await createMintToInstruction(
+                mint.publicKey,
+                tokenAccount.publicKey,
+                wallet.publicKey,
+                data.initialSupply,
+                [],
+                TOKEN_2022_PROGRAM_ID
+            )
 
             const tx = new Transaction({ 
                 feePayer : wallet.publicKey,
@@ -123,21 +165,21 @@ function TokenDialog ( props : {
                 createMintAccountIx,
                 initializeMetadataPointerIx,
                 initializeMintIx,
-                initializeMetadataIx
+                initializeMetadataIx,
+                createTokenAcc,
+                initializeTokenAccountIx,
+                mintTokens
             );
 
-            tx.partialSign(mint)
+            tx.partialSign(mint , tokenAccount)
 
             if(!wallet.wallet)return 
 
             await wallet.sendTransaction( tx , props.connection)
-
-            console.log("Mint Address:", mint.publicKey.toBase58());
-
-            }
-            catch(e){
-                console.error(e) // alert
-            }
+        }
+        catch(e){
+            console.error(e) // alert
+        }
 
     }
 
