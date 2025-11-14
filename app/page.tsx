@@ -11,6 +11,7 @@ import "@solana/wallet-adapter-react-ui/styles.css";
 import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import TokenDialog from "@/components/tokenDialog";
+import TokenGrid from "@/components/tokenGrid";
 
 export default function Home() {
 
@@ -19,7 +20,7 @@ export default function Home() {
     { ssr: false }
 )
 
-   const network = WalletAdapterNetwork.Mainnet;
+   const network = WalletAdapterNetwork.Devnet;
 
   const endpoint = useMemo(() => clusterApiUrl(network), [network]);
 
@@ -58,6 +59,7 @@ export default function Home() {
                 </div>
                 <TokenDialog connection={connection}/>
               </div>
+              <TokenGrid connection={connection}></TokenGrid>
           </main>
         </WalletModalProvider>
       </WalletProvider>
