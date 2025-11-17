@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🚀 Token Launchpad
 
-## Getting Started
+A minimal, fast, and developer-friendly **Token Launchpad** built with **Next.js**.  
+This tool allows users to create **SPL tokens with metadata** on Solana in just a few clicks.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## ✨ Features
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- 🪙 **Create SPL Tokens** with customizable metadata  
+- 🖼️ **Image Support** — upload a token image  
+- 📦 **Pinata Integration** for storing token images & metadata JSON  
+- ⚡ **Next.js App Router** for a smooth UI/UX  
+- 💳 **Wallet Adapter** to connect Solana wallets  
+- 🔐 Secure token minting flow using `@solana/spl-token`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🧱 Tech Stack
 
-## Learn More
+- **Next.js**
+- **Pinata** (metadata & image storage)
+- **Solana Web3.js / SPL Token 2022**
+- **TailwindCSS**
+- **Solana Wallet Adapter**
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 📁 How It Works
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. User connects their Solana wallet  
+2. User fills out token details  
+3. Optional image is uploaded to **Pinata**  
+4. Metadata JSON is generated and stored on Pinata  
+5. A new token mint is created on Solana using the metadata URI  
+6. All created tokens appear in the **Tokens Grid** UI
