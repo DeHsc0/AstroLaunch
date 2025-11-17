@@ -16,19 +16,17 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useRef, useState } from "react";
 
 import { useForm } from "react-hook-form"
-import z from "zod";
 import { Textarea } from "./ui/textarea";
 import { Connection, Keypair, SystemProgram, Transaction } from "@solana/web3.js";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { ExtensionType, LENGTH_SIZE, TOKEN_2022_PROGRAM_ID , TYPE_SIZE, createInitializeAccountInstruction, createInitializeMetadataPointerInstruction,  createInitializeMintInstruction, createMintToInstruction, getAccountLen, getMinimumBalanceForRentExemptAccount, getMintLen} from "@solana/spl-token"
 import { createInitializeInstruction, pack, TokenMetadata } from "@solana/spl-token-metadata";
-import { MetadataUri } from "@/lib/types";
+import { MetadataUri, TokenCreationData } from "@/lib/types";
+import { toast } from "sonner";
 
 function TokenDialog ( props : {
     connection : Connection
 }) {
-
-    type TokenCreationData = z.infer<typeof TokenCreationSchema>
 
     const { register , handleSubmit , reset , formState : {errors}} = useForm<TokenCreationData>({resolver : zodResolver(TokenCreationSchema)})
 
@@ -45,44 +43,41 @@ function TokenDialog ( props : {
 
         try{
 
-            if(!wallet.publicKey) return console.log("alert : Please connect your wallet")
+            if(!wallet.publicKey) return toast("Please connect your wallet")
+
+            toast("Intiating a mint Keypair for your token")
 
             const mint = Keypair.generate();
-
-            let signedUrl : string | undefined
-
-            if(tokenImage && tokenImage.file){
                 
-                const formData = new FormData()
-    
-                formData.set("tokenImage" , tokenImage.file)
-                
-                const uploadRequest = await fetch("/api/files", {
-                    method: "POST",
-                    body: formData,
-                });
+            const formData = new FormData()
 
-                signedUrl = await uploadRequest.json();
-            }
+            if(tokenImage)formData.append("tokenImage" , tokenImage.file)
 
-            
             const metadataObj : MetadataUri = {
                 name : data.tokenName,
                 symbol : data.symbol,
                 description : data.description || "",
-                image : signedUrl,
                 attributes : []
             }
+            
+            formData.append( "metadata"  , JSON.stringify(metadataObj))                        
+            
+            const uploadRequest = await fetch("/api/getUri", {
+                method: "POST",
+                body: formData,
+            });
 
-            const metadataStr = JSON.stringify(metadataObj)
+            if(uploadRequest.status != 200){
+                return toast("unable to fetch uri")
+            }
 
-            const base64Metadata = btoa(metadataStr)
+            const uri  : { metadataUri : string}= await uploadRequest.json()
             
             const metadata: TokenMetadata = {
                 mint: mint.publicKey,
                 name: data.tokenName,
                 symbol: data.symbol,
-                uri: `data:application/json;base64,${base64Metadata}`,
+                uri: uri.metadataUri,  
                 additionalMetadata: [["description", data.description || ""]]
             };
 
@@ -131,6 +126,8 @@ function TokenDialog ( props : {
                 uri: metadata.uri,
                 updateAuthority: wallet.publicKey,
             });
+
+            toast("creating a token Account for your token")
             
             const tokenAccount = Keypair.generate()
 
@@ -173,17 +170,16 @@ function TokenDialog ( props : {
 
             tx.partialSign(mint , tokenAccount)
 
-            if(!wallet.wallet)return 
-
             await wallet.sendTransaction( tx , props.connection)
+
+            toast("Token Created Successfully")
+
         }
         catch(e){
-            console.error(e) // alert
+            toast("Something went wrong while creating the token. Please try again.") 
         }
 
     }
-
-
 
     const handleFileChange = (e : React.ChangeEvent<HTMLInputElement>) => {
 
@@ -203,7 +199,7 @@ function TokenDialog ( props : {
     }
     
     return (
-        <Dialog>
+        <Dialog >
             <DialogTrigger asChild>
                 <Button size={"lg"} className="font-semibold">
                     Create a Token
@@ -221,16 +217,16 @@ function TokenDialog ( props : {
                 <form onSubmit={handleSubmit(onSubmit , (e) => console.error(e))} className="flex flex-col gap-3">
                     <div className="flex flex-col gap-2">
                         <Label>Token Image (Optional)</Label>
-                        <div className="flex gap-5">
-                            <div className={`w-24 h-24 border-2 ${ tokenImage && tokenImage.url ? "" : "border-white"} rounded-2xl `}>
-                                { tokenImage ? <img src={tokenImage.url} className="rounded-2xl" /> : undefined}
+                        <div className="flex gap-5 ">
+                            <div className={`w-24  border-2 object-contain ${ tokenImage && tokenImage.url ? "" : "border-white"} rounded-2xl `}>
+                                { tokenImage ? <img src={tokenImage.url} className="rounded-2xl " /> : undefined}
                             </div>
                             <div onClick={
                                 () => {
                                     if(!fileInputRef.current)return
                                     fileInputRef.current.click()
                                 }
-                                } className="border-2 border-dashed hover:border-white hover:duration-300 cursor-pointer flex justify-center items-center text-center h-full flex-2 rounded-md">
+                                } className="border-2 py-5 border-dashed hover:border-white hover:duration-300 cursor-pointer flex justify-center items-center text-center h-full flex-2 rounded-md">
                                 <input ref={fileInputRef} type="file" className="hidden" accept="image/*" onChange={handleFileChange}/>                                
                                 <p className="text-sm px-4 text-muted-foreground select-none ">
                                     Click to upload image PNG, JPG up to 5MB
