@@ -63,7 +63,6 @@ function TokenGrid ( props : { connection : Connection , network : "mainnet-beta
         setTokens(() => undefined)
 
         fetchAcc()
-    
     } , [wallet.publicKey , props.network])
 
     
