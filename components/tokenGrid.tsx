@@ -8,7 +8,7 @@ import { TokenIcon } from '@web3icons/react'
 import { Copy } from "lucide-react";
 import { toast } from "sonner"
 
-function TokenGrid ( props : { connection : Connection }) {
+function TokenGrid ( props : { connection : Connection , network : "mainnet-beta" | "devnet" }) {
 
     const wallet = useWallet()
 
@@ -59,12 +59,16 @@ function TokenGrid ( props : { connection : Connection }) {
     }
 
     useEffect( () => {
+        
+        setTokens(() => undefined)
+
         fetchAcc()
-    } , [wallet.publicKey])
+    
+    } , [wallet.publicKey , props.network])
 
     
     return (
-        <div className=" grid grid-cols-3 gap-3 my-5">
+        <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 my-5">
             { tokens && tokens.map((el , index) => <div key={index} className="border border-white rounded-2xl  px-4 py-6 flex">
                 <div className="flex gap-6 font-bold w-full">
                     <div className="flex flex-col gap-2">
